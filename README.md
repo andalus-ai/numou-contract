@@ -17,5 +17,6 @@ Owns canonical agreements, contract-specific party participation, immutable revi
 - M5 — Contract amendments and renewals (docs/implementation/M5-AMENDMENTS-RENEWALS.md)
 - M6 — Compliance and disputes (docs/implementation/M6-COMPLIANCE-DISPUTES.md)
 - M7 — Closure and termination (docs/implementation/M7-CLOSURE-TERMINATION.md)
+- M8 — Versioned event integration (docs/architecture/EVENT-INTEGRATION.md)
 
 Requires JDK 21 and Maven. Build with mvn verify.
