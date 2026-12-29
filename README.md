@@ -13,5 +13,6 @@ Owns canonical agreements, contract-specific party participation, immutable revi
 - M1 — Foundation (docs/implementation/M1-FOUNDATION.md)
 - M2 — Negotiation (docs/implementation/M2-NEGOTIATION.md)
 - M3 — Approval and execution (docs/implementation/M3-APPROVAL-EXECUTION.md)
+- M4 — Contract obligations and fulfilment (docs/implementation/M4-OBLIGATIONS.md)
 
 Requires JDK 21 and Maven. Build with mvn verify.
