@@ -1,0 +1,8 @@
+package io.numou.contract.domain;
+import org.junit.jupiter.api.Test;import java.time.Instant;import java.util.*;import static org.junit.jupiter.api.Assertions.*;
+class ContractAmendmentApplicationTest {
+ @Test void appliedAmendmentCreatesNewRevisionWithoutMutatingPriorRevision(){var c=Contract.create("tenant","C-1","SERVICE");c.registerParty(new Contract.Party("a",Contract.PartyRole.FIRST_PARTY,Optional.empty(),true));c.registerParty(new Contract.Party("b",Contract.PartyRole.SECOND_PARTY,Optional.empty(),true));c.addRevision(Map.of("price","100"),List.of("c1"),"hash-1","a",Instant.now());c.transitionTo(Contract.Status.IN_REVIEW);c.transitionTo(Contract.Status.PENDING_APPROVAL);c.transitionTo(Contract.Status.PENDING_EXECUTION);c.transitionTo(Contract.Status.EXECUTED);c.transitionTo(Contract.Status.ACTIVE);
+  var old=c.revisions().getFirst();var next=c.applyAmendment(1,Map.of("price","120"),List.of("c1","c2"),"hash-2","a",Instant.now());assertEquals(1,old.number());assertEquals("100",old.terms().get("price"));assertEquals(2,next.number());assertEquals("120",c.revisions().getFirst().terms().get("price"));
+ }
+ @Test void staleBaseRevisionIsRejected(){var c=Contract.create("t","C","SERVICE");c.registerParty(new Contract.Party("a",Contract.PartyRole.FIRST_PARTY,Optional.empty(),true));c.registerParty(new Contract.Party("b",Contract.PartyRole.SECOND_PARTY,Optional.empty(),true));c.addRevision(Map.of(),List.of(),"hash-1","a",Instant.now());c.transitionTo(Contract.Status.IN_REVIEW);c.transitionTo(Contract.Status.PENDING_APPROVAL);c.transitionTo(Contract.Status.PENDING_EXECUTION);c.transitionTo(Contract.Status.EXECUTED);assertThrows(IllegalStateException.class,()->c.applyAmendment(2,Map.of(),List.of(),"hash-2","a",Instant.now()));}
+}
