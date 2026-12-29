@@ -2,7 +2,7 @@
 
 Neutral Contract Lifecycle Management capability for the Numou ecosystem.
 
-Owns canonical agreements, contract-specific party participation, immutable revisions, contractual terms, lifecycle, negotiation, approval, execution evidence references, and obligation/evidence references. It does not own identity master data, document storage, cryptographic signing, payment execution, accounting journals, partnership economics, governance authority, or Sharia interpretation.
+Owns canonical agreements, contract-specific party participation, immutable revisions, contractual terms, lifecycle, negotiation, approval, execution evidence references, obligations, amendments, compliance and dispute case tracking. It does not own identity master data, document storage, cryptographic signing, payment execution, accounting journals, partnership economics, governance authority, or Sharia interpretation.
 
 ## Modules
 - contract-domain: framework-neutral model and invariants.
@@ -15,5 +15,6 @@ Owns canonical agreements, contract-specific party participation, immutable revi
 - M3 — Approval and execution (docs/implementation/M3-APPROVAL-EXECUTION.md)
 - M4 — Contract obligations and fulfilment (docs/implementation/M4-OBLIGATIONS.md)
 - M5 — Contract amendments and renewals (docs/implementation/M5-AMENDMENTS-RENEWALS.md)
+- M6 — Compliance and disputes (docs/implementation/M6-COMPLIANCE-DISPUTES.md)
 
 Requires JDK 21 and Maven. Build with mvn verify.
