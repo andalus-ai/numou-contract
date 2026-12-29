@@ -18,6 +18,10 @@ public final class StartNegotiationUseCase {
   if(contract.revisions().stream().noneMatch(r->r.number()==command.revisionNumber()))throw new IllegalArgumentException("Revision does not belong to contract");
   UUID id=UUID.randomUUID();
   Negotiation n=Negotiation.start(id,command.tenantId(),command.contractId(),command.revisionNumber(),command.proposerPartyReference(),command.recipientPartyReference(),command.message(),clock.instant());
-  negotiations.save(n); events.publish(new NegotiationStarted(id,command.contractId(),command.tenantId(),command.revisionNumber(),command.proposerPartyReference(),command.recipientPartyReference())); return id;
+  if(contract.status()==Contract.Status.DRAFT)contract.transitionTo(Contract.Status.IN_NEGOTIATION);
+  contracts.save(contract);
+  negotiations.save(n);
+  events.publish(new NegotiationStarted(id,command.contractId(),command.tenantId(),command.revisionNumber(),command.proposerPartyReference(),command.recipientPartyReference()));
+  return id;
  }
 }
