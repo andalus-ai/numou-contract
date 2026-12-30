@@ -8,6 +8,7 @@ Owns canonical agreements, contract-specific party participation, immutable revi
 - contract-domain: framework-neutral model and invariants.
 - contract-application: use cases and outbound ports.
 - contract-api: external API boundary.
+- contract-persistence-jdbc: PostgreSQL/JDBC outbound adapters and Flyway migrations.
 
 ## Implementation increments
 - M1 — Foundation (docs/implementation/M1-FOUNDATION.md)
@@ -19,5 +20,6 @@ Owns canonical agreements, contract-specific party participation, immutable revi
 - M7 — Closure and termination (docs/implementation/M7-CLOSURE-TERMINATION.md)
 - M8 — Versioned event integration (docs/architecture/EVENT-INTEGRATION.md)
 - M9 — Persistence and transactional reliability (docs/implementation/M9-PERSISTENCE-RELIABILITY.md)
+- M10 — PostgreSQL persistence adapter (docs/implementation/M10-POSTGRESQL-PERSISTENCE.md)
 
 Requires JDK 21 and Maven. Build with mvn verify.
