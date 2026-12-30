@@ -3,8 +3,8 @@ package io.numou.contract.application;
 /** Executes all supplied repository and outbox writes in one local transaction. */
 @FunctionalInterface
 public interface ContractUnitOfWork {
-    <T> T required(Work<T> work);
+    Object required(Work work);
 
     @FunctionalInterface
-    interface Work<T> { T execute(); }
+    interface Work { Object execute(); }
 }

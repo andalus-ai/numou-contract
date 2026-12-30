@@ -21,12 +21,13 @@ public final class IdempotentCommandExecutor {
         this.clock = Objects.requireNonNull(clock);
     }
 
+    @SuppressWarnings("unchecked")
     public <T> T execute(String tenantId, String commandName, String idempotencyKey,
             String requestHash, Supplier<T> command, Function<T, String> resultReference,
             Function<String, T> resultResolver) {
         Objects.requireNonNull(command); Objects.requireNonNull(resultReference);
         Objects.requireNonNull(resultResolver);
-        return unitOfWork.required(() -> {
+        return (T) unitOfWork.required(() -> {
             var existing = receipts.find(tenantId, commandName, idempotencyKey);
             if (existing.isPresent()) return replay(existing.get(), requestHash, resultResolver);
 
