@@ -1,5 +1,6 @@
-import io.numou.contract.application.OptimisticLockingException;
 package io.numou.contract.persistence.jdbc;
+
+import io.numou.contract.application.OptimisticLockingException;
 
 import java.sql.*;
 import java.util.*;
