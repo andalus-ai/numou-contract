@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, feat/m9-transactional-persistence-reliability]
 permissions:
   contents: read
 jobs:
