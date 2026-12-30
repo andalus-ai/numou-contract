@@ -63,6 +63,7 @@ class JdbcAggregateSnapshotStoreIntegrationTest {
         UUID id=UUID.randomUUID(), contract=UUID.randomUUID();
         Sample other=new Sample("tenant-y",id,contract,0,"secret");
         uow.required(()->{store.save("SAMPLE",other,CODEC,Sample::tenantId,Sample::id,Sample::contractId,Sample::version);return null;});
-        assertTrue(uow.required(()->store.findById("SAMPLE","tenant-z",id,CODEC,Sample::tenantId,Sample::id)).isEmpty());
+        Object result=uow.required(()->store.findById("SAMPLE","tenant-z",id,CODEC,Sample::tenantId,Sample::id));
+        assertTrue(((java.util.Optional<?>)result).isEmpty());
     }
 }
