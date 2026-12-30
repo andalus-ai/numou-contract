@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, feat/m9-transactional-persistence-reliability, feat/m10-postgres-persistence-adapter]
 permissions:
   contents: read
 jobs:
