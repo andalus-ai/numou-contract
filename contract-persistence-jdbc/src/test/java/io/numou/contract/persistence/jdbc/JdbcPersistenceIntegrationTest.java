@@ -7,6 +7,8 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.sql.Connection;
+import java.sql.Statement;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
@@ -23,18 +25,27 @@ class JdbcPersistenceIntegrationTest {
     private static JdbcDomainEventInbox inbox;
     private static JdbcDomainEventOutbox outbox;
 
-    @BeforeAll static void initialize() {
-        PGSimpleDataSource dataSource = new PGSimpleDataSource();
-        dataSource.setURL(POSTGRES.getJdbcUrl()); dataSource.setUser(POSTGRES.getUsername());
-        dataSource.setPassword(POSTGRES.getPassword());
-        new ContractPostgresMigrationRunner(dataSource).migrate();
-        unitOfWork = new JdbcContractUnitOfWork(dataSource);
+    @BeforeAll static void initialize() throws Exception {
+        PGSimpleDataSource migrationDataSource = dataSource(POSTGRES.getUsername(), POSTGRES.getPassword());
+        new ContractPostgresMigrationRunner(migrationDataSource).migrate();
+        try (Connection c = migrationDataSource.getConnection(); Statement s = c.createStatement()) {
+            s.execute("CREATE ROLE contract_runtime LOGIN PASSWORD 'contract_runtime'");
+            s.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO contract_runtime");
+        }
+        PGSimpleDataSource runtimeDataSource = dataSource("contract_runtime", "contract_runtime");
+        unitOfWork = new JdbcContractUnitOfWork(runtimeDataSource);
         receipts = new JdbcCommandIdempotencyRepository(unitOfWork);
         inbox = new JdbcDomainEventInbox(unitOfWork);
         outbox = new JdbcDomainEventOutbox(unitOfWork, new EventPayloadCodec() {
             @Override public String encode(Map<String, Object> payload) { return "{}"; }
             @Override public Map<String, Object> decode(String json) { return Map.of(); }
         });
+    }
+
+    private static PGSimpleDataSource dataSource(String user, String password) {
+        PGSimpleDataSource ds = new PGSimpleDataSource();
+        ds.setURL(POSTGRES.getJdbcUrl()); ds.setUser(user); ds.setPassword(password);
+        return ds;
     }
 
     @Test void persistsIdempotencyReceiptAndStableResultReference() {
@@ -54,12 +65,24 @@ class JdbcPersistenceIntegrationTest {
         });
     }
 
-    @Test void inboxDeduplicatesAndTransactionCannotChangeTenant() {
+    @Test void inboxDeduplicatesAndRlsHidesOtherTenants() throws Exception {
         UUID eventId = UUID.randomUUID();
         unitOfWork.required(() -> {
             assertTrue(inbox.recordIfAbsent("tenant-a", "consumer-a", eventId));
             assertFalse(inbox.recordIfAbsent("tenant-a", "consumer-a", eventId));
-            assertThrows(IllegalStateException.class, () -> receipts.find("tenant-b", "command", "key"));
+            return null;
+        });
+        Instant now = Instant.now();
+        CommandReceipt otherTenant = new CommandReceipt("tenant-b", "command", "other-key", "hash",
+                CommandReceipt.Status.PROCESSING, Optional.empty(), Optional.empty(), now, now);
+        unitOfWork.required(() -> { assertTrue(receipts.insertIfAbsent(otherTenant)); return null; });
+        unitOfWork.required(() -> {
+            try (var s = unitOfWork.connection("tenant-a").prepareStatement(
+                    "SELECT count(*) FROM contract_command_receipt WHERE tenant_id='tenant-b'");
+                 var r = s.executeQuery()) {
+                assertTrue(r.next()); assertEquals(0, r.getLong(1));
+            } catch (Exception e) { throw new AssertionError(e); }
+            assertThrows(IllegalStateException.class, () -> receipts.find("tenant-b", "command", "other-key"));
             return null;
         });
     }
