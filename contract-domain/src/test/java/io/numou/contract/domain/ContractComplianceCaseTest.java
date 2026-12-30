@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ContractComplianceCaseTest {
     private static final Instant NOW = Instant.parse("2026-12-30T00:00:00Z");
-
     @Test void noticeResponseRemediationAndResolutionAreAudited() {
         var c = ContractComplianceCase.open("tenant", UUID.randomUUID(), 2, null,
                 ContractComplianceCase.Kind.BREACH, ContractComplianceCase.Severity.HIGH,
@@ -23,7 +22,6 @@ class ContractComplianceCaseTest {
         assertEquals(5, c.history().size());
         assertEquals(List.of("evidence:1", "evidence:2"), c.evidenceReferences());
     }
-
     @Test void cannotRespondWithoutNoticeOrCloseBeforeResolution() {
         var c = ContractComplianceCase.open("tenant", UUID.randomUUID(), 1, null,
                 ContractComplianceCase.Kind.DISPUTE, ContractComplianceCase.Severity.MEDIUM,
@@ -32,11 +30,12 @@ class ContractComplianceCaseTest {
                 new ContractComplianceCase.Response("party-b", "Response", List.of(), NOW)));
         assertThrows(IllegalStateException.class, () -> c.close("party-a", "closure:1", NOW));
     }
-
     @Test void duplicateEvidenceAndPostResolutionMutationAreRejected() {
         var c = ContractComplianceCase.open("tenant", UUID.randomUUID(), 1, null,
                 ContractComplianceCase.Kind.NON_COMPLIANCE, ContractComplianceCase.Severity.LOW,
                 "Missing report", "", "party-a", List.of("doc:1"), NOW);
+        c.issueNotice(new ContractComplianceCase.Notice("COMPLIANCE_NOTICE", "party-b", NOW,
+                NOW.plusSeconds(3600), "delivery:2", "party-a"));
         assertThrows(IllegalArgumentException.class, () -> c.recordResponse(
                 new ContractComplianceCase.Response("party-b", "See same document", List.of("doc:1"), NOW)));
         c.resolve(ContractComplianceCase.ResolutionOutcome.NOT_SUBSTANTIATED, "resolution:2", "reviewer", NOW);
