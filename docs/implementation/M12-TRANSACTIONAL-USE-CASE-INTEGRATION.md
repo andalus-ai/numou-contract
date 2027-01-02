@@ -2,23 +2,31 @@
 
 ## Goal
 
-Move reliability from adapter-level building blocks into application command execution. A command must persist its aggregate, idempotency receipt, and integration event in one local transaction.
+Move reliability from adapter-level building blocks into application command execution. A state-changing command must persist its aggregate changes, idempotency receipt, and integration event in one local transaction.
 
-## Delivered vertical slice
+## Reliable vertical slices
+
+### Contract creation
 
 - The reliable `CreateContractUseCase` constructor accepts an `IdempotentCommandExecutor` and an injected `Clock`.
 - The executor wraps the complete command in the shared `ContractUnitOfWork`; JDBC repository, receipt store, and outbox must use the same `JdbcContractUnitOfWork` instance.
-- A successful create stores a stable contract ID result reference. A retry with the same tenant, command name, idempotency key, and canonical request hash returns the original ID without creating another aggregate or event.
+- A retry with the same tenant, command name, idempotency key, and request hash returns the original contract ID without repeating aggregate or event writes.
 - Reusing the key with different business input raises `IdempotencyConflictException`.
-- The request hash uses SHA-256 over length-prefixed UTF-8 fields, avoiding ambiguous delimiter-based canonicalization.
-- The existing two-argument constructor remains for simple/in-memory compatibility. Production composition must use the reliable constructor and an outbox-backed publisher.
+
+### Negotiation start
+
+- The reliable `StartNegotiationUseCase` constructor accepts the same executor; its command carries a tenant-scoped idempotency key.
+- Contract transition, negotiation aggregate insert, receipt completion, and outbox append are executed inside the executor's unit of work.
+- The result is the stable negotiation ID. Identical retries replay that ID without duplicating the negotiation or event.
+- The request hash includes tenant, contract, revision, proposer, recipient, and message using length-prefixed UTF-8 fields.
+- The legacy constructor and six-argument command constructor remain for simple/in-memory compatibility. Production composition must use the reliable constructor and provide the idempotency key.
 
 ## Composition contract
 
-Construct one `JdbcContractUnitOfWork` for the DataSource and share it across `JdbcVersionedContractRepository`, `JdbcCommandIdempotencyRepository`, and `JdbcDomainEventOutbox`. Supply explicit contract/event codecs and a `DomainEventEnvelopeFactory`; then compose `OutboxBackedDomainEventPublisher`, `IdempotentCommandExecutor`, and the reliable use case.
+Construct one `JdbcContractUnitOfWork` for the DataSource and share it across the contract repository, negotiation aggregate repository, command receipt repository, and domain-event outbox. Supply explicit snapshot/event codecs and a `DomainEventEnvelopeFactory`; compose `OutboxBackedDomainEventPublisher`, `IdempotentCommandExecutor`, and the reliable use case.
 
-The outbox append and aggregate insert participate in the executor's transaction. Do not publish directly to Kafka or another broker from the command transaction.
+Do not publish directly to Kafka or another broker from the command transaction.
 
-## Boundaries and next increments
+## Remaining work
 
-This is the first reliable vertical slice, not blanket reliability for every command. Follow-up work must migrate the remaining state-changing use cases (negotiation, approval, execution, obligations, amendments, compliance, closure) to the same transaction/idempotency pattern, with request-specific canonical hashes and stable result references. Add concurrent PostgreSQL retry tests and fault-injection tests before claiming production readiness.
+This is not blanket reliability for every command. M12 continues by migrating negotiation responses, approval, execution, obligations, amendments, compliance, and closure to the same transaction/idempotency pattern. Add PostgreSQL concurrency and fault-injection tests before claiming production readiness.
